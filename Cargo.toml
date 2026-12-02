@@ -1,0 +1,20 @@
+[package]
+name = "stillroom"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "A local desktop photo reviewer for RAW and common image formats"
+
+[dependencies]
+craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false, features = ["arw"] }
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp", "gif", "pnm"] }
+rawler = "0.8"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true

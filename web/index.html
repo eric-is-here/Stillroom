@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Preview the Stillroom photo review workflow in your browser.">
+  <title>Stillroom — Web preview</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="pages-isolation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span>Stillroom</span>
+      <span class="brand-context">Web preview</span>
+    </div>
+    <div class="header-actions">
+      <button class="shortcut-button" id="show-shortcuts" type="button">Shortcuts <kbd>?</kbd></button>
+      <a class="download" href="https://github.com/eric-is-here/Stillroom/releases/tag/v0.1.0">Get Windows app <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="collection-title">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true"></span><span id="collection-type">Sample collection</span></p>
+        <h1 id="collection-title">Pacific <span>Northwest</span></h1>
+        <p id="collection-description">Review your own RAW photos or compare processing times across camera brands.</p>
+      </div>
+      <div class="import-actions">
+        <button class="secondary" id="show-raw-samples" type="button">Try RAW samples</button>
+        <button class="primary" id="open-photos" type="button">Open photos or RAW</button>
+        <button class="secondary" id="open-folder" type="button"><span class="folder" aria-hidden="true"></span>Open folder</button>
+        <input id="photos-input" type="file" accept="image/*" multiple hidden>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden>
+      </div>
+    </section>
+
+    <p id="import-status" class="import-status" role="status" hidden></p>
+
+    <section class="workspace" aria-label="Photo review workspace">
+      <aside class="collection" aria-labelledby="collection-heading">
+        <div class="panel-heading">
+          <h2 id="collection-heading">Collection</h2>
+          <span id="photo-total" class="count"></span>
+        </div>
+        <label class="sr-only" for="filter">Filter photos</label>
+        <select id="filter">
+          <option value="all">All photos</option>
+          <option value="unrated">Unrated</option>
+          <option value="rated">Rated</option>
+          <option value="picked">Picked</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <ul id="collection-list" class="collection-list"></ul>
+        <div class="collection-footer">
+          <button id="show-samples" class="text-button" type="button" hidden>Return to samples</button>
+          <span id="collection-summary"></span>
+        </div>
+      </aside>
+
+      <section class="viewer" aria-label="Photo viewer">
+        <div class="viewer-toolbar">
+          <span class="viewer-label"><span aria-hidden="true"></span> Preview</span>
+          <div class="segmented" role="group" aria-label="Photo zoom">
+            <button id="zoom-fit" type="button" aria-pressed="true">Fit</button>
+            <button id="zoom-actual" type="button" aria-pressed="false">100%</button>
+          </div>
+        </div>
+        <div class="stage" id="stage" role="region" aria-label="Photo preview" tabindex="0">
+          <img id="preview-image" width="768" height="512" alt="">
+          <p id="empty-viewer" role="status" hidden>No photos match this filter.</p>
+        </div>
+        <div class="viewer-footer">
+          <span id="image-position" aria-live="polite"></span>
+          <div class="navigation" role="group" aria-label="Navigate photos">
+            <button id="previous" type="button" aria-label="Previous photo">←</button>
+            <button id="next" type="button" aria-label="Next photo">→</button>
+          </div>
+          <span class="viewer-hint"><kbd>←</kbd> <kbd>→</kbd> Navigate</span>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-labelledby="details-heading">
+        <div class="panel-heading"><h2 id="details-heading">Details</h2></div>
+        <div class="inspector-body" id="inspector-body">
+          <div class="photo-heading">
+            <p class="eyebrow" id="image-kind"></p>
+            <h3 id="image-title"></h3>
+            <p id="image-filename"></p>
+          </div>
+          <div class="review-section">
+            <div class="section-heading"><h3>Rating</h3><span id="rating-status" aria-live="polite"></span></div>
+            <div class="stars" id="stars" role="group" aria-label="Star rating">
+              <button data-rating="1" type="button" aria-label="1 star" aria-pressed="false">★</button>
+              <button data-rating="2" type="button" aria-label="2 stars" aria-pressed="false">★</button>
+              <button data-rating="3" type="button" aria-label="3 stars" aria-pressed="false">★</button>
+              <button data-rating="4" type="button" aria-label="4 stars" aria-pressed="false">★</button>
+              <button data-rating="5" type="button" aria-label="5 stars" aria-pressed="false">★</button>
+            </div>
+            <div class="review-actions" role="group" aria-label="Photo flags">
+              <button id="pick" type="button" aria-pressed="false"><span aria-hidden="true">✓</span> Pick</button>
+              <button id="reject" type="button" aria-pressed="false"><span aria-hidden="true">×</span> Reject</button>
+            </div>
+          </div>
+          <div class="metadata">
+            <h3>Image info</h3>
+            <dl>
+              <div><dt>Dimensions</dt><dd id="image-dimensions"></dd></div>
+              <div><dt>Format</dt><dd id="image-format"></dd></div>
+              <div><dt>Source</dt><dd id="image-source"></dd></div>
+              <div id="raw-camera-row" hidden><dt>Camera</dt><dd id="raw-camera"></dd></div>
+              <div id="raw-time-row" hidden><dt>Processing</dt><dd id="raw-time" aria-live="polite"></dd></div>
+            </dl>
+            <div id="raw-actions" class="raw-actions" hidden>
+              <button id="reprocess-raw" class="secondary" type="button">Run again</button>
+              <p>Half-size sensor development. File reads and downloads are excluded.</p>
+            </div>
+          </div>
+        </div>
+        <p id="empty-details" class="empty-details" hidden>Select a photo to review it.</p>
+      </aside>
+    </section>
+
+    <footer class="statusbar">
+      <p><span class="status-dot" aria-hidden="true"></span> Photos stay in your browser</p>
+      <a id="raw-credits" href="assets/raw/README.md" hidden>RAW sample credits</a>
+      <p id="review-storage">Reviews saved on this device</p>
+    </footer>
+  </main>
+
+  <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+    <div class="dialog-heading">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <form method="dialog"><button type="submit" aria-label="Close shortcuts">×</button></form>
+    </div>
+    <dl>
+      <div><dt>Previous or next photo</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+      <div><dt>Toggle star rating</dt><dd><kbd>1</kbd>–<kbd>5</kbd></dd></div>
+      <div><dt>Clear rating</dt><dd><kbd>0</kbd></dd></div>
+      <div><dt>Toggle pick</dt><dd><kbd>P</kbd></dd></div>
+      <div><dt>Toggle reject</dt><dd><kbd>X</kbd></dd></div>
+    </dl>
+  </dialog>
+</body>
+</html>

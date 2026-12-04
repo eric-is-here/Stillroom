@@ -1,6 +1,16 @@
 # Stillroom Photo Reviewer
 
-A native Rust desktop app for reviewing camera RAW files and ordinary photos. The interface uses egui/eframe. Rawler handles most RAW decoding and development to sRGB; LightCraft’s `craft-raw` handles Sony ARW6 decoding and embedded JPEG extraction. The `image` crate handles JPEG, PNG, TIFF, WebP, BMP, GIF, and PPM. There is no Python runtime, web server, or JavaScript frontend.
+A native Rust desktop app for reviewing camera RAW files and ordinary photos. The interface uses egui/eframe. Rawler handles most RAW decoding and development to sRGB; LightCraft’s `craft-raw` handles Sony ARW6 decoding and embedded JPEG extraction. The `image` crate handles JPEG, PNG, TIFF, WebP, BMP, GIF, and PPM.
+
+## Web preview
+
+Try the [public web preview on GitHub Pages](https://eric-is-here.github.io/Stillroom/).
+
+From the repository root, run `python web/serve.py` and open [the local preview](http://127.0.0.1:8000/). Choose **Open photos or RAW** or **Open folder** to review your own files. The browser processes the photos on your device and saves ratings locally when browser storage is available.
+
+Choose **Try RAW samples** to compare files from Canon, Nikon, Sony, Fujifilm, and Panasonic. Each sample downloads when selected. **Run again** repeats half-size RAW sensor development. The timer measures opening the in-memory RAW and producing RGB pixels with the browser’s LibRaw WebAssembly decoder. It excludes file reads, downloads, decoder startup, and preview rendering. It measures the browser workflow. The desktop app uses its own Rust decoders.
+
+The web decoder accepts files up to 256 MiB. Support varies by camera model and compression mode. On GitHub Pages, a same-origin service worker provides the isolation headers needed by the decoder’s worker threads. The browser may reload the page once when the worker first takes control. The local server sets these headers directly. See the [sample credits](web/assets/raw/README.md) and [decoder sources and licenses](web/vendor/libraw/README.md).
 
 ## Build and run
 
@@ -59,4 +69,4 @@ $env:STILLROOM_RAW_SAMPLES = 'C:\Photos\A7V-Samples'
 cargo test --locked --release sony_a7v_compression_modes_decode_sensor_pixels -- --ignored
 ```
 
-Rawler is licensed under LGPL-2.1; `craft-raw` is licensed under MIT or Apache-2.0. Review dependency licenses before distributing binaries. This project does not bundle camera sample files.
+Rawler is licensed under LGPL-2.1; `craft-raw` is licensed under MIT or Apache-2.0. Review dependency licenses before distributing binaries. The desktop regression test uses separately downloaded camera samples.

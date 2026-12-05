@@ -679,12 +679,9 @@ impl eframe::App for Stillroom {
             if let Some(index) = self.selected {
                 match self.cache.get(&self.photos[index].path) {
                     Some(Ok(loaded)) => {
+                        let canvas_size = ui.available_size();
                         ui.centered_and_justified(|ui| {
-                            ui.add(
-                                egui::Image::new(&loaded.texture)
-                                    .max_size(ui.available_size())
-                                    .maintain_aspect_ratio(true),
-                            );
+                            ui.add(egui::Image::new(&loaded.texture).fit_to_exact_size(canvas_size));
                         });
                     }
                     Some(Err(_)) => {

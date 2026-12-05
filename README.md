@@ -26,6 +26,8 @@ The executable is `target/release/stillroom.exe` on Windows. `cargo build --rele
 
 Choose **Open folder** to scan a folder and its subfolders. Thumbnails load in the Collection sidebar as rows come into view. **Fast review** is the default: it shows a camera-rendered embedded image without waiting for sensor development. It maps RAW files without preloading their sensor data and reads only the embedded preview for supported formats. After the current photo loads, the app preloads the next photo in the active filter. Up to eight previews are cached in memory, with a maximum display size of 2400 pixels on the longest side. For a sensor-developed view, select **RAW sensor** in Details; the mode stays selected as you navigate.
 
+The main canvas scales previews to fit the available space while preserving the photo's aspect ratio. A thumbnail-only fallback will appear larger but retains the detail of the embedded thumbnail.
+
 ## Review controls
 
 - Left / right arrow: previous / next photo in the active filter.

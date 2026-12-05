@@ -648,9 +648,12 @@ version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39#b2d2a1e948c43d95aa769d4f0a06fe6b869edc39"
 dependencies = [
  "craft-tiff",
+ "miniz_oxide 0.9.1",
  "rayon",
  "serde",
  "thiserror 2.0.21",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -3124,11 +3127,13 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "stillroom"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "craft-raw",
+ "craft-tiff",
  "eframe",
  "image",
+ "memmap2",
  "rawler",
  "rfd",
  "serde",

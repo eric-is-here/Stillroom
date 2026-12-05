@@ -157,7 +157,26 @@ struct Stillroom {
 
 impl Stillroom {
     fn new(context: &eframe::CreationContext<'_>) -> Self {
-        context.egui_ctx.set_visuals(egui::Visuals::dark());
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = Color32::from_rgb(24, 27, 24);
+        visuals.window_fill = Color32::from_rgb(29, 33, 29);
+        visuals.extreme_bg_color = Color32::from_rgb(13, 16, 14);
+        visuals.faint_bg_color = Color32::from_rgb(32, 37, 32);
+        visuals.selection.bg_fill = Color32::from_rgb(57, 73, 54);
+        visuals.selection.stroke.color = Color32::from_rgb(208, 230, 164);
+        visuals.widgets.noninteractive.bg_stroke.color = Color32::from_rgb(47, 54, 48);
+        visuals.widgets.inactive.bg_fill = Color32::from_rgb(35, 40, 35);
+        visuals.widgets.inactive.bg_stroke.color = Color32::from_rgb(55, 63, 55);
+        visuals.widgets.hovered.bg_fill = Color32::from_rgb(45, 53, 44);
+        visuals.widgets.hovered.bg_stroke.color = Color32::from_rgb(86, 101, 73);
+        visuals.widgets.active.bg_fill = Color32::from_rgb(63, 78, 52);
+        visuals.widgets.active.bg_stroke.color = Color32::from_rgb(159, 184, 112);
+        context.egui_ctx.set_visuals(visuals);
+        context.egui_ctx.style_mut(|style| {
+            style.spacing.item_spacing = egui::vec2(9.0, 7.0);
+            style.spacing.button_padding = egui::vec2(11.0, 7.0);
+            style.spacing.interact_size = egui::vec2(36.0, 28.0);
+        });
         let root_path = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))
@@ -463,9 +482,9 @@ impl eframe::App for Stillroom {
             }
         }
         egui::TopBottomPanel::top("header").show(context, |ui| {
-            ui.add_space(6.0);
+            ui.add_space(5.0);
             ui.horizontal(|ui| {
-                ui.heading(RichText::new("STILLROOM").color(Color32::from_rgb(185, 214, 200)));
+                ui.heading(RichText::new("Stillroom").color(Color32::from_rgb(218, 236, 181)));
                 ui.separator();
                 if ui
                     .add_enabled(
@@ -480,43 +499,46 @@ impl eframe::App for Stillroom {
                 {
                     self.open_folder(context);
                 }
-                if ui
-                    .button(if self.descending {
-                        "Name ↓"
-                    } else {
-                        "Name ↑"
-                    })
-                    .clicked()
-                {
-                    self.photos.reverse();
-                    self.descending = !self.descending;
-                    self.selected = self.selected.map(|index| self.photos.len() - 1 - index);
-                }
-                ui.label(
-                    self.folder
-                        .as_ref()
+                ui.add_enabled_ui(!self.photos.is_empty(), |ui| {
+                    if ui
+                        .button(if self.descending { "Name ↓" } else { "Name ↑" })
+                        .on_hover_text("Change photo name order")
+                        .clicked()
+                    {
+                        self.photos.reverse();
+                        self.descending = !self.descending;
+                        self.selected = self.selected.map(|index| self.photos.len() - 1 - index);
+                    }
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add_space(8.0);
+                    let folder = self.folder.as_ref()
                         .map(|path| path.display().to_string())
-                        .unwrap_or_else(|| "No folder selected".into()),
-                );
+                        .unwrap_or_else(|| "No folder selected".into());
+                    ui.add(egui::Label::new(RichText::new(folder).weak()).truncate())
+                        .on_hover_text(self.folder.as_ref().map(|path| path.display().to_string()).unwrap_or_default());
+                });
             });
-            ui.add_space(6.0);
+            ui.add_space(5.0);
         });
         egui::TopBottomPanel::bottom("status").show(context, |ui| {
             ui.horizontal(|ui| {
+                let dot = egui::Pos2::new(ui.min_rect().left() + 5.0, ui.min_rect().center().y);
+                ui.painter().circle_filled(dot, 3.0, Color32::from_rgb(190, 219, 143));
                 ui.label(&self.status);
                 if let Some(error) = &self.reviews_error {
                     ui.colored_label(Color32::LIGHT_RED, error);
                 }
                 ui.separator();
-                ui.weak("← → Navigate   1–5 Rate   0 Clear   P Pick   X Reject");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.weak("← → Navigate   1–5 Rate   0 Clear   P Pick   X Reject");
+                });
             });
         });
         let next_thumbnail = egui::SidePanel::left("collection")
-            .default_width(272.0)
-            .width_range(220.0..=400.0)
+            .default_width(280.0)
+            .width_range(228.0..=420.0)
             .show(context, |ui| {
-                ui.add_space(6.0);
-                ui.heading("Collection");
                 ui.add_space(5.0);
                 let previous = self.filter;
                 let current_label = match self.filter {
@@ -525,10 +547,19 @@ impl eframe::App for Stillroom {
                     Filter::Rated => "Rated",
                     Filter::Rejected => "Rejected",
                 };
-                let visible = ui.horizontal(|ui| {
+                let visible = ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        ui.heading("Collection");
+                        let visible_count = self.visible().len();
+                        let total = self.photos.len();
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.weak(format!("{visible_count} / {total}"));
+                        });
+                    });
+                    ui.add_space(2.0);
                     egui::ComboBox::from_id_salt("collection_filter")
                         .selected_text(current_label)
-                        .width(102.0)
+                        .width(ui.available_width())
                         .show_ui(ui, |ui| {
                             for (value, label) in [
                                 (Filter::All, "All photos"),
@@ -539,19 +570,13 @@ impl eframe::App for Stillroom {
                                 ui.selectable_value(&mut self.filter, value, label);
                             }
                         });
-                    let visible = self.visible();
-                    let count = visible.len();
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.weak(if count == 1 { "1 photo".into() } else { format!("{count} photos") });
-                    });
-                    visible
+                    self.visible()
                 }).inner;
                 let filter_changed = self.filter != previous;
                 if filter_changed {
                     self.selected = visible.first().copied();
                 }
-                ui.add_space(5.0);
-                ui.separator();
+                ui.add_space(6.0);
                 ui.style_mut().spacing.scroll = egui::style::ScrollStyle {
                     bar_inner_margin: 8.0,
                     ..egui::style::ScrollStyle::solid()
@@ -579,29 +604,35 @@ impl eframe::App for Stillroom {
                     .inner
             })
             .inner;
-        egui::SidePanel::right("details").default_width(235.0).show(context, |ui| {
+        egui::SidePanel::right("details").default_width(252.0).width_range(220.0..=380.0).show(context, |ui| {
+            ui.add_space(5.0);
             ui.heading("Details");
+            ui.add_space(3.0);
+            ui.separator();
             if let Some(index) = self.selected {
                 let photo = &self.photos[index];
-                ui.label(RichText::new(photo.path.file_name().unwrap_or_default().to_string_lossy()).strong());
-                ui.weak(library::extension(&photo.path).to_uppercase());
+                ui.label(RichText::new(photo.path.file_name().unwrap_or_default().to_string_lossy()).strong().size(15.0));
+                ui.label(RichText::new(library::extension(&photo.path).to_uppercase()).small().color(Color32::from_rgb(182, 202, 153)));
                 let rating = photo.review.rating;
                 ui.add_enabled_ui(self.reviews.is_some(), |ui| {
+                ui.add_space(7.0);
+                ui.label(RichText::new("Rating").strong());
                 ui.horizontal(|ui| { for value in 1..=5 { if ui.selectable_label(rating >= value, "★").clicked() { self.rate(value); } } });
                 let photo = &self.photos[index];
-                let pick_label = if photo.review.pick { "★ Picked" } else { "☆ Pick" };
-                let reject_label = if photo.review.rejected { "Restore" } else { "× Reject" };
-                ui.horizontal(|ui| {
-                    if ui.button(pick_label).clicked() { self.toggle_pick(); }
-                    if ui.button(reject_label).clicked() { self.toggle_reject(); }
+                let pick_label = if photo.review.pick { "✓ Picked" } else { "☆ Pick" };
+                let reject_label = if photo.review.rejected { "↺ Restore" } else { "× Reject" };
+                ui.columns(2, |columns| {
+                    if columns[0].button(pick_label).clicked() { self.toggle_pick(); }
+                    if columns[1].button(reject_label).clicked() { self.toggle_reject(); }
                 });
                 });
                 ui.separator();
                 let photo = &self.photos[index];
+                ui.label(RichText::new("Image info").strong());
                 if let Some(result) = self.cache.get(&photo.path) {
                     match result {
                         Ok(loaded) => {
-                            ui.label(&loaded.camera);
+                            if !loaded.camera.trim().is_empty() { ui.label(&loaded.camera); }
                             let label = if loaded.source == "Embedded preview" { "Preview: " } else { "" };
                             ui.label(format!("{label}{} × {}", loaded.width, loaded.height));
                             ui.colored_label(if loaded.source == "Embedded preview" { Color32::YELLOW } else { Color32::LIGHT_GREEN }, loaded.source);
@@ -613,27 +644,38 @@ impl eframe::App for Stillroom {
                 ui.add_space(12.0);
                 if library::is_raw(&photo.path) {
                     let old = self.mode;
+                    ui.label(RichText::new("RAW rendering").strong());
                     ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.mode, RenderMode::Review, "Fast review").on_hover_text("Prefer the camera's embedded preview");
-                        ui.selectable_value(&mut self.mode, RenderMode::Sensor, "RAW sensor").on_hover_text("Develop the RAW sensor pixels");
+                        ui.selectable_value(&mut self.mode, RenderMode::Review, "Fast preview").on_hover_text("Prefer the camera's embedded preview");
+                        ui.selectable_value(&mut self.mode, RenderMode::Sensor, "Sensor").on_hover_text("Develop the RAW sensor pixels");
                     });
                     if old != self.mode { self.clear_previews(); }
                 }
             } else { ui.weak("Select a photo to see its details."); }
         });
         egui::CentralPanel::default().show(context, |ui| {
+            ui.visuals_mut().panel_fill = Color32::from_rgb(14, 17, 15);
             ui.horizontal(|ui| {
-                if ui.button("← Previous").clicked() {
+                ui.label(RichText::new("PHOTO").small().strong().color(Color32::from_rgb(178, 198, 154)));
+                ui.separator();
+                if ui.button("‹").on_hover_text("Previous photo").clicked() {
                     self.navigate(-1);
                 }
-                if ui.button("Next →").clicked() {
+                if ui.button("›").on_hover_text("Next photo").clicked() {
                     self.navigate(1);
                 }
                 if let Some(index) = self.selected {
-                    ui.weak(format!("{} / {}", index + 1, self.photos.len()));
+                    ui.label(RichText::new(format!("{} / {}", index + 1, self.photos.len())).monospace().small());
+                    let photo = &self.photos[index];
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let marker = if photo.review.rejected { ("REJECTED", Color32::from_rgb(235, 161, 145)) }
+                            else if photo.review.pick { ("PICKED", Color32::from_rgb(204, 227, 155)) }
+                            else if photo.review.rating > 0 { ("RATED", Color32::from_rgb(204, 227, 155)) }
+                            else { ("UNRATED", ui.visuals().weak_text_color()) };
+                        ui.label(RichText::new(marker.0).small().monospace().color(marker.1));
+                    });
                 }
             });
-            ui.separator();
             if let Some(index) = self.selected {
                 match self.cache.get(&self.photos[index].path) {
                     Some(Ok(loaded)) => {
@@ -647,13 +689,13 @@ impl eframe::App for Stillroom {
                     }
                     Some(Err(_)) => {
                         ui.centered_and_justified(|ui| {
-                            ui.label("This file could not be decoded. See Details for the reason.");
+                            ui.label(RichText::new("Preview unavailable. See Details for the reason.").color(ui.visuals().weak_text_color()));
                         });
                     }
                     None => {
                         ui.centered_and_justified(|ui| {
                             ui.spinner();
-                            ui.label("Decoding photo…");
+                            ui.label(RichText::new("Loading photo preview…").weak());
                         });
                     }
                 }

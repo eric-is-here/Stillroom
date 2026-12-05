@@ -24,7 +24,7 @@ On Windows, `./build.ps1` also finds a standard Rust toolchain and configures th
 
 The executable is `target/release/stillroom.exe` on Windows. `cargo build --release` builds without opening the app. Dependencies are pinned in Cargo.lock.
 
-Choose **Open folder** to scan a folder and its subfolders. Thumbnails load in the Collection sidebar as rows come into view. **Fast review** is the default: it shows a camera-rendered JPEG from inside the RAW without waiting for sensor development. After the current photo loads, the app preloads the next photo in the active filter. Up to eight previews are cached in memory, with a maximum display size of 2400 pixels on the longest side. For a sensor-developed view, select **RAW sensor** in Details; the mode stays selected as you navigate.
+Choose **Open folder** to scan a folder and its subfolders. Thumbnails load in the Collection sidebar as rows come into view. **Fast review** is the default: it shows a camera-rendered embedded image without waiting for sensor development. It maps RAW files without preloading their sensor data and reads only the embedded preview for supported formats. After the current photo loads, the app preloads the next photo in the active filter. Up to eight previews are cached in memory, with a maximum display size of 2400 pixels on the longest side. For a sensor-developed view, select **RAW sensor** in Details; the mode stays selected as you navigate.
 
 ## Review controls
 
@@ -42,7 +42,11 @@ Reviews are saved automatically in `%LOCALAPPDATA%/Stillroom/reviews.json` on Wi
 
 Rawler supports many Sony, Canon, Nikon, Fujifilm, Panasonic, Olympus/OM System, Pentax, Leica, and other camera formats, but file extensions do not guarantee support for every model, bit depth, or compression mode. When the fast path cannot find a readable review-sized JPEG, it falls back to the existing sensor decoder and then any available embedded image, even a thumbnail. Details identifies the image actually shown: **RAW sensor · sRGB**, **Embedded preview**, or **Full image**. Embedded dimensions refer to the camera preview, not the sensor. Files without usable sensor data or a readable embedded preview cannot be opened. HEIC/HEIF/AVIF and RAW video are not supported by this build.
 
+For supported Bayer DNG files with only a small embedded thumbnail, Stillroom can create a **Reduced RAW sensor preview** using the file's color metadata. This is a quick, reduced-resolution rendering, and may differ from the camera's rendering. The Phase One IQ4 sample uses this fallback in both preview modes.
+
 The viewer is intended for culling, not color-critical editing: it uses a basic sRGB preview without display ICC color management, HDR rendering, or full-resolution zoom.
+
+The desktop app decodes RAW files on the CPU. OpenGL is used to display the decoded image, not to decode sensor data. Rawler parallelizes parts of CPU sensor development; GPU decoding would require a separate format-specific implementation and is unlikely to speed up embedded-preview loading or compressed-data parsing.
 
 To time the browsing path on your own files, run `cargo run --release -- --inspect-review "C:\Photos\sample.ARW"`. Use `--inspect` instead for the sensor-first path. Both print dimensions, camera, actual source and `decode_ms` as JSON. The timing excludes folder scans, window startup and display. A failure returns a nonzero exit code.
 
